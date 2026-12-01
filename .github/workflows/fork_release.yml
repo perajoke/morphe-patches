@@ -1,7 +1,8 @@
 # Release of this fork: Morphe Patches + preferred audio language of in-app downloads (issue #4847).
 # Builds the patches, publishes them as a GitHub release, and points patches-bundle.json at it,
 # so Morphe Manager can use this repository as a patch source.
-# The release is not signed: only MorpheApp has the signing key, so patches-bundle.json has no public key.
+# The release is not signed: only MorpheApp has the signing key. patches-bundle.json must then have NO public_key
+# field at all: Morphe Manager treats even an empty public_key as a key the bundle has to be signed with, and refuses it.
 name: Fork release
 
 on:
@@ -85,7 +86,7 @@ jobs:
             --arg url "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${version}/${{ steps.mpp.outputs.file }}" \
             '{created_at: $created,
               description: "Morphe Patches with the preferred download audio language (issue #4847). Unsigned fork build.",
-              download_url: $url, signature_download_url: "", version: $version, public_key: ""}' \
+              download_url: $url, signature_download_url: "", version: $version}' \
             > patches-bundle.json
           cat patches-bundle.json
           git config user.name "github-actions[bot]"
