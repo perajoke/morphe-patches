@@ -746,6 +746,8 @@ Second \"item\" text"</string>
   <string name="morphe_feed_download_flyout_button_summary">Добавляет пункт загрузки в меню видео в ленте, где он отсутствует</string>
   <string name="morphe_download_force_4k_title">Принудительная доступность загрузки 4K</string>
   <string name="morphe_download_force_4k_summary">Предлагает загрузку в 1440p и 4K, даже если YouTube считает, что это устройство не может их воспроизвести</string>
+  <string name="morphe_download_audio_language_title">Предпочитаемый язык аудио при скачивании</string>
+  <string name="morphe_download_audio_language_summary">Код языка аудиодорожки, которую сохранять, например ru или de. Если у видео нет дорожки на этом языке, сохраняется дорожка по умолчанию. Оставьте пустым, чтобы всегда сохранять дорожку по умолчанию</string>
   <string name="morphe_download_quality_about_title">1080p недоступно</string>
   <string name="morphe_download_quality_about_summary">Если в загрузках внутри приложения нет 1080p, включите \"Подмену размеров устройства\" в разделе \"Разное\"</string>
   <string name="morphe_export_download_folder_title">Экспорт сохраненных видео</string>
