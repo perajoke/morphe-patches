@@ -1,0 +1,96 @@
+# Release of this fork: Morphe Patches + preferred audio language of in-app downloads (issue #4847).
+# Builds the patches, publishes them as a GitHub release, and points patches-bundle.json at it,
+# so Morphe Manager can use this repository as a patch source.
+# The release is not signed: only MorpheApp has the signing key. patches-bundle.json must then have NO public_key
+# field at all: Morphe Manager treats even an empty public_key as a key the bundle has to be signed with, and refuses it.
+name: Fork release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'patches-bundle.json'
+
+concurrency:
+  group: fork-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Version
+        id: version
+        run: |
+          base=$(sed -n 's/^version *= *//p' gradle.properties | tr -d '[:space:]')
+          version="${base}-audio.${GITHUB_RUN_NUMBER}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Release version: $version"
+
+      - name: Test the audio track tags
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :extensions:youtube:testDebugUnitTest --tests '*AudioTrackTagsTest*' --no-daemon
+
+      - name: Build patches
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ./gradlew :patches:buildAndroid -Pversion="${{ steps.version.outputs.version }}" \
+            -PpatchesName="Morphe Patches (audio language)" --no-daemon
+          ls -la patches/build/libs
+
+      - name: Collect the patches file
+        id: mpp
+        run: |
+          file=$(ls patches/build/libs/*.mpp | grep -v -e sources -e javadoc | head -n 1)
+          test -n "$file"
+          out="patches-${{ steps.version.outputs.version }}.mpp"
+          cp "$file" "$out"
+          echo "file=$out" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="v${{ steps.version.outputs.version }}"
+          gh release create "$tag" "${{ steps.mpp.outputs.file }}" \
+            --target "$GITHUB_SHA" \
+            --title "Morphe Patches $tag (audio language)" \
+            --notes "Morphe Patches ${{ steps.version.outputs.version }} with the preferred download audio language (issue #4847). Unsigned fork build."
+
+      - name: Point patches-bundle.json at the release
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          jq -n \
+            --arg created "$(date -u +%Y-%m-%dT%H:%M:%S)" \
+            --arg version "$version" \
+            --arg url "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${version}/${{ steps.mpp.outputs.file }}" \
+            '{created_at: $created,
+              description: "Morphe Patches with the preferred download audio language (issue #4847). Unsigned fork build.",
+              download_url: $url, signature_download_url: "", version: $version}' \
+            > patches-bundle.json
+          cat patches-bundle.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add patches-bundle.json
+          git commit -m "chore: Release v${version} [skip ci]"
+          git push origin HEAD:main
