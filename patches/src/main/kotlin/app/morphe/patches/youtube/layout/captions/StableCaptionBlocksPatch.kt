@@ -9,12 +9,12 @@ package app.morphe.patches.youtube.layout.captions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.addPatchInterface
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patches.shared.misc.litho.node.hookTreeNodeResult
@@ -24,7 +24,6 @@ import app.morphe.patches.youtube.layout.flyout.FeedBottomSheetFlyoutFingerprint
 import app.morphe.patches.youtube.misc.litho.node.treeNodeElementHookPatch
 import app.morphe.patches.youtube.misc.playservice.is_21_15_or_greater
 import app.morphe.patches.youtube.misc.playservice.versionCheckPatch
-import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.cloneMutable
 import app.morphe.util.findInstructionIndicesReversedOrThrow
 import app.morphe.util.indexOfFirstInstructionReversedOrThrow
@@ -36,23 +35,23 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import java.util.logging.Logger
 
 private const val EXTENSION_CLASS =
-    "Lapp/morphe/extension/youtube/patches/StableCaptionBlocks;"
+    "Lapp/morphe/extension/youtube/patches/captions/StableCaptionBlocks;"
 private const val EXTENSION_MENU_CLASS =
-    "Lapp/morphe/extension/youtube/patches/CaptionMenu;"
+    "Lapp/morphe/extension/youtube/patches/captions/CaptionMenu;"
 private const val EXTENSION_OVERLAY_CLASS =
-    "Lapp/morphe/extension/youtube/patches/DualCaptionOverlay;"
+    "Lapp/morphe/extension/youtube/patches/captions/DualCaptionOverlay;"
 private const val EXTENSION_STATE_CLASS =
-    $$"Lapp/morphe/extension/youtube/patches/StableCaptionBlocks$State;"
+    $$"Lapp/morphe/extension/youtube/patches/captions/StableCaptionBlocks$State;"
 private const val EXTENSION_FRAME_CLASS =
-    $$"Lapp/morphe/extension/youtube/patches/StableCaptionBlocks$Frame;"
+    $$"Lapp/morphe/extension/youtube/patches/captions/StableCaptionBlocks$Frame;"
 private const val EXTENSION_CUE_INTERFACE =
-    $$"Lapp/morphe/extension/youtube/patches/StableCaptionBlocks$Cue;"
+    $$"Lapp/morphe/extension/youtube/patches/captions/StableCaptionBlocks$Cue;"
 private const val EXTENSION_ROW_INTERFACE =
-    $$"Lapp/morphe/extension/youtube/patches/StableCaptionBlocks$Row;"
+    $$"Lapp/morphe/extension/youtube/patches/captions/StableCaptionBlocks$Row;"
 private const val EXTENSION_WINDOW_INTERFACE =
-    $$"Lapp/morphe/extension/youtube/patches/StableCaptionBlocks$Window;"
+    $$"Lapp/morphe/extension/youtube/patches/captions/StableCaptionBlocks$Window;"
 private const val EXTENSION_TIMELINE_INTERFACE =
-    $$"Lapp/morphe/extension/youtube/patches/StableCaptionBlocks$Timeline;"
+    $$"Lapp/morphe/extension/youtube/patches/captions/StableCaptionBlocks$Timeline;"
 
 internal val stableCaptionBlocksPatch = patch(
     description = "Shows automatic captions in stable blocks with optional bilingual translation.",
@@ -77,7 +76,7 @@ internal val stableCaptionBlocksPatch = patch(
             SwitchPreference("morphe_stable_caption_blocks", summary = true),
             ListPreference(
                 "morphe_secondary_caption_language",
-                tag = "app.morphe.extension.youtube.settings.preference.CaptionLanguagePreference",
+                tag = "app.morphe.extension.youtube.settings.preference.captions.CaptionLanguagePreference",
                 entriesKey = null,
                 entryValuesKey = null,
             ),
@@ -387,7 +386,7 @@ internal val stableCaptionBlocksPatch = patch(
                 )
                 methods.add(sampler.cloneMutable(name = "patch_getOriginalCaptions"))
 
-                sampler.addInstructionsWithLabels(
+                sampler.addInstructions(
                     0,
                     """
                         # Method uses many registers, and p0 is not a 4-bit register.
