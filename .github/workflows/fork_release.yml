@@ -7,11 +7,6 @@ name: Fork release
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths-ignore:
-      - 'patches-bundle.json'
 
 concurrency:
   group: fork-release
@@ -71,21 +66,3 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "Morphe Patches $tag (mark as watched fix)" \
             --notes "Morphe Patches ${{ steps.version.outputs.version }} with the Mark as watched fix (issue #5888). Unsigned fork build."
-
-      - name: Point patches-bundle.json at the release
-        run: |
-          version="${{ steps.version.outputs.version }}"
-          jq -n \
-            --arg created "$(date -u +%Y-%m-%dT%H:%M:%S)" \
-            --arg version "$version" \
-            --arg url "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${version}/${{ steps.mpp.outputs.file }}" \
-            '{created_at: $created,
-              description: "Morphe Patches with the Mark as watched fix (issue #5888). Unsigned fork build.",
-              download_url: $url, signature_download_url: "", version: $version}' \
-            > patches-bundle.json
-          cat patches-bundle.json
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add patches-bundle.json
-          git commit -m "chore: Release v${version} [skip ci]"
-          git push origin HEAD:main
